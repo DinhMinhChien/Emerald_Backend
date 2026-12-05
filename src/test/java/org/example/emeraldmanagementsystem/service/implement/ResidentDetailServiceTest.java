@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ResidentDetailServiceImplementTest {
+class ResidentDetailServiceTest {
     @Mock
     private ResidentRepository residentRepository;
     @Mock
@@ -40,7 +40,7 @@ class ResidentDetailServiceImplementTest {
     @Mock
     private UserRepository userRepository;
     @InjectMocks
-    private ResidentDetailServiceImplement residentService;
+    private ResidentServiceImplement residentService;
 
     @Test
     void returnsMaskedResidentDetailsWithAccountAndResidencyHistory() {

@@ -27,13 +27,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ResidentListServiceImplementTest {
+class ResidentServiceImplementTest {
     @Mock
     private ResidentRepository residentRepository;
     @Mock
     private UserRepository userRepository;
     @InjectMocks
-    private ResidentListServiceImplement residentService;
+    private ResidentServiceImplement residentService;
 
     @Test
     void searchesResidentsAndMapsCurrentApartmentAndAccountStatus() {
