@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: emerald-management-system
+  jackson:
+    default-property-inclusion: always
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment
+          jwk-set-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment/protocol/openid-connect/certs
+  datasource:
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_ROOT_PASSWORD}
+    url:      ${MYSQL_URL}
+keycloak:
+  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}
+  realm: ${KEYCLOAK_REALM}
+  resource: ${KEYCLOAK_CLIENT_ID}
+  credentials:
+    secret: ${KEYCLOAK_CLIENT_SECRET}
+server:
+  port: ${PORT}
+app:
+  websocket:
+    allowed-origins: "${WEBSOCKET_ALLOWED_ORIGINS:http://localhost:4300,https://emerald-management-system-fe.onrender.com}"
+logging:
+  level:
+    org.springframework.web.socket: DEBUG
+    org.springframework.messaging.simp: DEBUG
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
