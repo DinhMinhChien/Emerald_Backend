@@ -28,10 +28,6 @@ server:
 app:
   websocket:
     allowed-origins: "${WEBSOCKET_ALLOWED_ORIGINS:http://localhost:4300,https://emerald-management-system-fe.onrender.com}"
-logging:
-  level:
-    org.springframework.web.socket: DEBUG
-    org.springframework.messaging.simp: DEBUG
 
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME}

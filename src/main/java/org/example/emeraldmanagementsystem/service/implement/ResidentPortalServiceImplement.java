@@ -76,6 +76,13 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
     private final CloudinaryStorageService cloudinaryStorageService;
 
     private record ApartmentContext(Apartment apartment, Residency residency, User user) {
+        LocalDateTime residentSince() {
+            return residency.dataVisibleFrom();
+        }
+
+        boolean canView(String apartmentId, LocalDateTime createdAt) {
+            return apartment.getId().equals(apartmentId) && !createdAt.isBefore(residentSince());
+        }
     }
 
     @Override
@@ -105,10 +112,12 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         BillingPeriod latestPeriod = billingPeriodRepository
                 .findFirstByDeletedFalseOrderByCreatedAtDesc()
                 .orElse(null);
+        LocalDateTime residentSince = residency.dataVisibleFrom();
         ResidentHomeResponse.InvoiceSummaryItem currentInvoice = null;
         if (latestPeriod != null) {
             List<Invoice> currentInvoices = invoiceRepository.findCurrentApartmentInvoices(
                     apartment.getId(),
+                    residentSince,
                     latestPeriod.getId(),
                     PageRequest.of(0, 1)
             );
@@ -120,6 +129,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         List<ResidentHomeResponse.OpenIncidentItem> openIncidents =
                 incidentRepository.findOpenIncidentsByApartmentId(
                                 apartment.getId(),
+                                residentSince,
                                 PageRequest.of(0, 5)
                         ).stream()
                         .map(incident -> new ResidentHomeResponse.OpenIncidentItem(
@@ -132,6 +142,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         List<ResidentHomeResponse.InvoiceSummaryItem> recentInvoices =
                 invoiceRepository.findRecentInvoicesByApartmentId(
                                 apartment.getId(),
+                                residentSince,
                                 PageRequest.of(0, 6)
                         ).stream()
                         .map(invoice -> billingPeriodRepository.findByIdAndDeletedFalse(invoice.getPeriodId())
@@ -235,7 +246,10 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
 
         ApartmentContext context = getAuthenticatedApartmentContext();
         List<Invoice> outstandingInvoices =
-                invoiceRepository.findOutstandingInvoicesByApartmentId(context.apartment().getId());
+                invoiceRepository.findOutstandingInvoicesByApartmentId(
+                        context.apartment().getId(),
+                        context.residentSince()
+                );
         ResidentInvoiceListResponse.Outstanding outstanding = null;
         if (!outstandingInvoices.isEmpty()) {
             long totalAmount = outstandingInvoices.stream()
@@ -257,6 +271,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
 
         Page<Invoice> invoicePage = invoiceRepository.findResidentInvoicesByApartmentId(
                 context.apartment().getId(),
+                context.residentSince(),
                 PageRequest.of(page, size)
         );
         List<ResidentInvoiceListResponse.InvoiceItem> items = invoicePage.getContent().stream()
@@ -317,7 +332,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         Invoice invoice = invoiceRepository.findByIdAndDeletedFalse(
                         invoiceId == null ? "" : invoiceId.trim()
                 )
-                .filter(item -> item.getApartmentId().equals(context.apartment().getId()))
+                .filter(item -> context.canView(item.getApartmentId(), item.getCreatedAt()))
                 .filter(item -> item.getStatus() != InvoiceStatus.VOID)
                 .orElseThrow(() -> new BusinessException(404, "INVOICE_NOT_FOUND"));
 
@@ -394,6 +409,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         ApartmentContext context = getAuthenticatedApartmentContext();
         Page<Incident> incidentPage = incidentRepository.findResidentIncidentsByApartmentId(
                 context.apartment().getId(),
+                context.residentSince(),
                 incidentStatus,
                 PageRequest.of(page, size)
         );
@@ -424,7 +440,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         ApartmentContext context = getAuthenticatedApartmentContext();
         Incident incident = incidentRepository.findById(incidentId.trim())
                 .filter(item -> item.getDeleted() == null || !item.getDeleted())
-                .filter(item -> item.getApartmentId().equals(context.apartment().getId()))
+                .filter(item -> context.canView(item.getApartmentId(), item.getCreatedAt()))
                 .orElseThrow(() -> new BusinessException(404, "INCIDENT_NOT_FOUND"));
 
         List<ResidentIncidentDetailResponse.Attachment> attachments =
@@ -565,7 +581,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         ApartmentContext context = getAuthenticatedApartmentContext();
         Incident incident = incidentRepository.findById(incidentId.trim())
                 .filter(item -> item.getDeleted() == null || !item.getDeleted())
-                .filter(item -> item.getApartmentId().equals(context.apartment().getId()))
+                .filter(item -> context.canView(item.getApartmentId(), item.getCreatedAt()))
                 .orElseThrow(() -> new BusinessException(404, "INCIDENT_NOT_FOUND"));
         if (incident.getStatus() != IncidentStatus.NEW) {
             throw new BusinessException(409, "INVALID_STATUS_TRANSITION");

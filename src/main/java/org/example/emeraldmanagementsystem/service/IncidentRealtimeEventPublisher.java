@@ -25,7 +25,8 @@ public class IncidentRealtimeEventPublisher {
                 incident.getArea(),
                 incident.getStatus(),
                 incident.getAssigneeName(),
-                LocalDateTime.now(BUSINESS_ZONE)
+                LocalDateTime.now(BUSINESS_ZONE),
+                incident.getCreatedAt()
         ));
     }
 }

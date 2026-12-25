@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface IncidentRepository extends JpaRepository<Incident, String> {
@@ -20,6 +21,7 @@ public interface IncidentRepository extends JpaRepository<Incident, String> {
             from Incident incident
             where incident.deleted = false
               and incident.apartmentId = :apartmentId
+              and incident.createdAt >= :residentSince
               and incident.status in
                   (org.example.emeraldmanagementsystem.common.enums.IncidentStatus.NEW,
                    org.example.emeraldmanagementsystem.common.enums.IncidentStatus.ACKNOWLEDGED,
@@ -28,6 +30,7 @@ public interface IncidentRepository extends JpaRepository<Incident, String> {
             """)
     List<Incident> findOpenIncidentsByApartmentId(
             @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince,
             Pageable pageable
     );
 
@@ -37,6 +40,7 @@ public interface IncidentRepository extends JpaRepository<Incident, String> {
                     from Incident incident
                     where incident.deleted = false
                       and incident.apartmentId = :apartmentId
+                      and incident.createdAt >= :residentSince
                       and (:status is null or incident.status = :status)
                     order by incident.createdAt desc, incident.id desc
                     """,
@@ -45,11 +49,13 @@ public interface IncidentRepository extends JpaRepository<Incident, String> {
                     from Incident incident
                     where incident.deleted = false
                       and incident.apartmentId = :apartmentId
+                      and incident.createdAt >= :residentSince
                       and (:status is null or incident.status = :status)
                     """
     )
     Page<Incident> findResidentIncidentsByApartmentId(
             @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince,
             @Param("status") IncidentStatus status,
             Pageable pageable
     );

@@ -104,16 +104,22 @@ class ApartmentRepositorySearchTest {
         ));
         assertNotNull(invoiceRepository.findCurrentApartmentInvoices(
                 "nonexistent-apartment",
+                LocalDate.now().atStartOfDay(),
                 "nonexistent-period",
                 PageRequest.of(0, 1)
         ));
         assertNotNull(invoiceRepository.findRecentInvoicesByApartmentId(
                 "nonexistent-apartment",
+                LocalDate.now().atStartOfDay(),
                 PageRequest.of(0, 3)
         ));
-        assertNotNull(invoiceRepository.findOutstandingInvoicesByApartmentId("nonexistent-apartment"));
+        assertNotNull(invoiceRepository.findOutstandingInvoicesByApartmentId(
+                "nonexistent-apartment",
+                LocalDate.now().atStartOfDay()
+        ));
         assertNotNull(invoiceRepository.findResidentInvoicesByApartmentId(
                 "nonexistent-apartment",
+                LocalDate.now().atStartOfDay(),
                 PageRequest.of(0, 20)
         ));
         assertEquals(Optional.empty(), invoiceRepository.findByIdAndDeletedFalse("nonexistent-invoice"));
@@ -169,10 +175,12 @@ class ApartmentRepositorySearchTest {
         assertNotNull(incidentRepository.getIncidentSummary("nonexistent-tower"));
         assertNotNull(incidentRepository.findOpenIncidentsByApartmentId(
                 "nonexistent-apartment",
+                LocalDate.now().atStartOfDay(),
                 PageRequest.of(0, 5)
         ));
         assertNotNull(incidentRepository.findResidentIncidentsByApartmentId(
                 "nonexistent-apartment",
+                LocalDate.now().atStartOfDay(),
                 null,
                 PageRequest.of(0, 20)
         ));

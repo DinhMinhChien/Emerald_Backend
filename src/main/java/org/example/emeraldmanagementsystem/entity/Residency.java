@@ -11,6 +11,7 @@ import org.example.emeraldmanagementsystem.common.enums.ResidencyRole;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "residencies")
@@ -53,5 +54,12 @@ public class Residency extends BaseEntity{
 
     @Column(name = "active_resident_id", length = 36, insertable = false, updatable = false)
     private String activeResidentId;
+
+    // Mốc cư dân bắt đầu được xem hóa đơn, sự cố của căn. Nếu ngày vào ở được
+    // nhập trước cho tương lai thì tính từ lúc tạo hồ sơ cư trú.
+    public LocalDateTime dataVisibleFrom() {
+        LocalDateTime moveIn = startDate.atStartOfDay();
+        return getCreatedAt() != null && getCreatedAt().isBefore(moveIn) ? getCreatedAt() : moveIn;
+    }
 
 }

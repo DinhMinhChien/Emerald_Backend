@@ -35,6 +35,7 @@ public class IncidentRealtimeBroadcaster {
 
             List<String> residentUsernames = residencyRepository
                     .findByApartmentIdAndEndDateIsNullAndDeletedFalse(event.apartmentId()).stream()
+                    .filter(residency -> !event.incidentCreatedAt().isBefore(residency.dataVisibleFrom()))
                     .map(residency -> residency.getResidentId())
                     .filter(StringUtils::hasText)
                     .distinct()

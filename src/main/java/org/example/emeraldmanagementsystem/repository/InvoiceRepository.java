@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,11 +22,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
             join BillingPeriod period on period.id = invoice.periodId
             where invoice.deleted = false
               and invoice.apartmentId = :apartmentId
+              and invoice.createdAt >= :residentSince
               and invoice.status = org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.PENDING
             order by invoice.dueDate asc, period.year desc, period.month desc, invoice.id asc
             """)
     List<Invoice> findOutstandingInvoicesByApartmentId(
-            @Param("apartmentId") String apartmentId
+            @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince
     );
 
     @Query(
@@ -35,6 +38,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
                     join BillingPeriod period on period.id = invoice.periodId
                     where invoice.deleted = false
                       and invoice.apartmentId = :apartmentId
+                      and invoice.createdAt >= :residentSince
                       and invoice.status <> org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.VOID
                       and period.deleted = false
                     order by period.year desc, period.month desc,
@@ -46,12 +50,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
                     join BillingPeriod period on period.id = invoice.periodId
                     where invoice.deleted = false
                       and invoice.apartmentId = :apartmentId
+                      and invoice.createdAt >= :residentSince
                       and invoice.status <> org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.VOID
                       and period.deleted = false
                     """
     )
     Page<Invoice> findResidentInvoicesByApartmentId(
             @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince,
             Pageable pageable
     );
     @Query("""
@@ -59,12 +65,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
             from Invoice invoice
             where invoice.deleted = false
               and invoice.apartmentId = :apartmentId
+              and invoice.createdAt >= :residentSince
               and invoice.periodId = :periodId
               and invoice.status <> org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.VOID
             order by invoice.createdAt desc, invoice.id desc
             """)
     List<Invoice> findCurrentApartmentInvoices(
             @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince,
             @Param("periodId") String periodId,
             Pageable pageable
     );
@@ -75,12 +83,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
             join BillingPeriod period on period.id = invoice.periodId
             where invoice.deleted = false
               and invoice.apartmentId = :apartmentId
+              and invoice.createdAt >= :residentSince
               and invoice.status <> org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.VOID
               and period.deleted = false
             order by period.year desc, period.month desc, invoice.createdAt desc
             """)
     List<Invoice> findRecentInvoicesByApartmentId(
             @Param("apartmentId") String apartmentId,
+            @Param("residentSince") LocalDateTime residentSince,
             Pageable pageable
     );
     @Query(
