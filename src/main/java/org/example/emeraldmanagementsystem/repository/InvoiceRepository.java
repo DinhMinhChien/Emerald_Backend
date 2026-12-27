@@ -253,12 +253,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
             @Param("voidStatus") InvoiceStatus voidStatus
     );
 
-    long countByDeletedFalseAndPeriodIdAndStatusAndDueDateBefore(
-            String periodId,
-            InvoiceStatus status,
-            LocalDate date
-    );
-
     long countByDeletedFalseAndPeriodIdAndStatusAndDueDateGreaterThanEqual(
             String periodId,
             InvoiceStatus status,
@@ -266,17 +260,17 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
     );
 
     @Query("""
-            select count(distinct invoice.apartmentId)
+            select count(distinct invoice.apartmentId) as apartmentCount,
+                   count(invoice.id) as invoiceCount,
+                   coalesce(sum(invoice.totalAmount), 0) as totalAmount
             from Invoice invoice
             where invoice.deleted = false
-              and invoice.periodId = :periodId
               and invoice.status = :status
-              and invoice.dueDate < :date
+              and invoice.dueDate < :today
             """)
-    long countOverdueApartments(
-            @Param("periodId") String periodId,
+    OverdueSummaryProjection getOverdueSummary(
             @Param("status") InvoiceStatus status,
-            @Param("date") LocalDate date
+            @Param("today") LocalDate today
     );
 
     @Query("""
@@ -312,6 +306,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
     );
 
     List<Invoice> findTop6ByDeletedFalseOrderByCreatedAtDesc();
+
+    interface OverdueSummaryProjection {
+        Long getApartmentCount();
+        Long getInvoiceCount();
+        Long getTotalAmount();
+    }
 
     interface ApartmentDebtProjection {
         String getApartmentId();

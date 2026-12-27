@@ -355,6 +355,7 @@ Response 200:
       "rate": 59.9
     },
     "overdueApartments": 7,
+    "overdueAmount": 24150000,
     "incidents": {
       "needHandling": 9,
       "new": 3,
@@ -395,9 +396,9 @@ Quy tắc:
 - `rate` là phần trăm 0 đến 100, làm tròn một chữ số thập phân. `period` là null nếu chưa phát hành kỳ nào.
 - `occupancy.occupied` là số căn OCCUPIED, `total` là tổng số căn chưa xóa.
 - `collection.collectedAmount` là tổng hóa đơn PAID của kỳ, `totalAmount` là tổng hóa đơn không VOID của kỳ.
-- `overdueApartments` là số căn có ít nhất một hóa đơn displayStatus OVERDUE.
+- `overdueApartments` là số căn có ít nhất một hóa đơn displayStatus OVERDUE, `overdueAmount` là tổng `totalAmount` của các hóa đơn đó. Cả hai tính trên tất cả các kỳ.
 - `needHandling` = new + acknowledged + inProgress. `unacknowledgedIncidents` = new.
-- `pendingInvoices` là PENDING chưa quá hạn, `overdueInvoices` là PENDING quá hạn (cùng định nghĩa với `/manager/invoices/summary`).
+- `pendingInvoices` là PENDING chưa quá hạn của kỳ hiện tại, `overdueInvoices` là PENDING quá hạn của tất cả các kỳ.
 - `latestIncidents` tối đa 3 dòng; `recentInvoices` tối đa 6 hóa đơn, sắp xếp created\_at giảm dần.
 
 

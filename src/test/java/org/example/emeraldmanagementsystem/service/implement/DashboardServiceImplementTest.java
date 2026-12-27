@@ -47,6 +47,7 @@ class DashboardServiceImplementTest {
 
     @Test
     void returnsDashboardWithZeroCollectionWhenNoBillingPeriodExists() {
+        stubOverdueSummary(0L, 0L, 0L);
         when(apartmentRepository.countByDeletedFalse()).thenReturn(3L);
         when(apartmentRepository.countByDeletedFalseAndStatus(ApartmentStatus.OCCUPIED)).thenReturn(1L);
         when(billingPeriodRepository.findFirstByDeletedFalseOrderByCreatedAtDesc()).thenReturn(Optional.empty());
@@ -79,16 +80,7 @@ class DashboardServiceImplementTest {
         when(invoiceRepository.sumAmountByPeriodAndStatus("period-1", InvoiceStatus.PAID)).thenReturn(300L);
         when(invoiceRepository.sumAmountByPeriodExcludingStatus("period-1", InvoiceStatus.VOID))
                 .thenReturn(600L);
-        when(invoiceRepository.countOverdueApartments(
-                org.mockito.ArgumentMatchers.eq("period-1"),
-                org.mockito.ArgumentMatchers.eq(InvoiceStatus.PENDING),
-                org.mockito.ArgumentMatchers.any(LocalDate.class)
-        )).thenReturn(2L);
-        when(invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateBefore(
-                org.mockito.ArgumentMatchers.eq("period-1"),
-                org.mockito.ArgumentMatchers.eq(InvoiceStatus.PENDING),
-                org.mockito.ArgumentMatchers.any(LocalDate.class)
-        )).thenReturn(3L);
+        stubOverdueSummary(2L, 3L, 750L);
         when(invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateGreaterThanEqual(
                 org.mockito.ArgumentMatchers.eq("period-1"),
                 org.mockito.ArgumentMatchers.eq(InvoiceStatus.PENDING),
@@ -129,6 +121,7 @@ class DashboardServiceImplementTest {
         assertEquals(new DashboardResponse.Period("period-1", 2026, 11), response.period());
         assertEquals(new DashboardResponse.Collection(300, 600, 50.0), response.collection());
         assertEquals(2, response.overdueApartments());
+        assertEquals(750, response.overdueAmount());
         assertEquals(4, response.todo().pendingInvoices());
         assertEquals(3, response.todo().overdueInvoices());
         assertEquals("A-1205", response.latestIncidents().getFirst().apartmentCode());
@@ -139,6 +132,19 @@ class DashboardServiceImplementTest {
         JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(response);
         assertTrue(json.path("incidents").has("new"));
         assertFalse(json.path("incidents").has("newCount"));
+    }
+
+    private void stubOverdueSummary(long apartmentCount, long invoiceCount, long totalAmount) {
+        InvoiceRepository.OverdueSummaryProjection summary =
+                new InvoiceRepository.OverdueSummaryProjection() {
+                    public Long getApartmentCount() { return apartmentCount; }
+                    public Long getInvoiceCount() { return invoiceCount; }
+                    public Long getTotalAmount() { return totalAmount; }
+                };
+        when(invoiceRepository.getOverdueSummary(
+                org.mockito.ArgumentMatchers.eq(InvoiceStatus.PENDING),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        )).thenReturn(summary);
     }
 
     private void stubIncidentCounts(long newCount, long acknowledgedCount, long inProgressCount) {

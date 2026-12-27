@@ -11,6 +11,7 @@ public record DashboardResponse(
         Occupancy occupancy,
         Collection collection,
         long overdueApartments,
+        long overdueAmount,
         IncidentSummary incidents,
         Todo todo,
         List<LatestIncident> latestIncidents,

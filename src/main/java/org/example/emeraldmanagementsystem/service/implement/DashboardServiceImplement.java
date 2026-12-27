@@ -51,9 +51,7 @@ public class DashboardServiceImplement implements DashboardService {
         // Khởi tạo giá trị mặc định cho các chỉ số tài chính trong kỳ
         long collectedAmount = 0;
         long periodTotalAmount = 0;
-        long overdueApartments = 0;
         long pendingInvoices = 0;
-        long overdueInvoices = 0;
         DashboardResponse.Period period = null;
 
         // 3. Nếu có kỳ thanh toán hiện tại, tính toán doanh thu và trạng thái hóa đơn
@@ -71,25 +69,17 @@ public class DashboardServiceImplement implements DashboardService {
             periodTotalAmount = amountOrZero(
                     invoiceRepository.sumAmountByPeriodExcludingStatus(currentPeriod.getId(), InvoiceStatus.VOID)
             );
-            // Số căn hộ đang có hóa đơn chưa thanh toán (PENDING) và đã quá hạn
-            overdueApartments = invoiceRepository.countOverdueApartments(
-                    currentPeriod.getId(),
-                    InvoiceStatus.PENDING,
-                    today
-            );
             // Số hóa đơn chưa thanh toán nhưng vẫn còn hạn (dueDate >= today)
             pendingInvoices = invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateGreaterThanEqual(
                     currentPeriod.getId(),
                     InvoiceStatus.PENDING,
                     today
             );
-            // Số hóa đơn chưa thanh toán và đã quá hạn (dueDate < today)
-            overdueInvoices = invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateBefore(
-                    currentPeriod.getId(),
-                    InvoiceStatus.PENDING,
-                    today
-            );
         }
+
+        // Công nợ quá hạn của tất cả các kỳ: hóa đơn chưa thanh toán (PENDING) có dueDate < today
+        InvoiceRepository.OverdueSummaryProjection overdue =
+                invoiceRepository.getOverdueSummary(InvoiceStatus.PENDING, today);
 
         // 4. Thống kê số lượng sự cố đang xử lý theo từng trạng thái
         long newIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.NEW); // Mới báo cáo
@@ -123,7 +113,8 @@ public class DashboardServiceImplement implements DashboardService {
                         periodTotalAmount,
                         percentage(collectedAmount, periodTotalAmount)
                 ),
-                overdueApartments,
+                overdue.getApartmentCount(),
+                overdue.getTotalAmount(),
                 // Tổng hợp số lượng sự cố chưa hoàn thành
                 new DashboardResponse.IncidentSummary(
                         newIncidents + acknowledgedIncidents + inProgressIncidents,
@@ -132,7 +123,7 @@ public class DashboardServiceImplement implements DashboardService {
                         inProgressIncidents
                 ),
                 // Các đầu việc cần ưu tiên xử lý
-                new DashboardResponse.Todo(pendingInvoices, overdueInvoices, newIncidents),
+                new DashboardResponse.Todo(pendingInvoices, overdue.getInvoiceCount(), newIncidents),
                 // Ánh xạ sang DTO hiển thị kèm thông tin căn hộ từ Map đã lấy ở bước 5
                 latestIncidents.stream()
                         .map(incident -> toLatestIncident(incident, apartmentsById))
