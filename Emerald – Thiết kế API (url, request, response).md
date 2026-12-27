@@ -2248,7 +2248,8 @@ Response 200:
       },
       "totalAmount": 3450000,
       "dueDate": "2026-12-10",
-      "displayStatus": "PENDING"
+      "displayStatus": "PENDING",
+      "paidOn": null
     },
     "openIncidents": [
       {
@@ -2266,7 +2267,8 @@ Response 200:
         },
         "totalAmount": 3450000,
         "dueDate": "2026-12-10",
-        "displayStatus": "PENDING"
+        "displayStatus": "PENDING",
+        "paidOn": null
       }
     ]
   }
@@ -2278,6 +2280,7 @@ Quy tắc:
 - `currentInvoice` là hóa đơn của kỳ phát hành gần nhất dành cho căn, không tính VOID, null nếu chưa có. Thẻ hiện "Chờ thanh toán" hoặc "Đã thanh toán" theo `displayStatus`.
 - `openIncidents` là sự cố của căn ở trạng thái NEW, ACKNOWLEDGED, IN\_PROGRESS, mới nhất trước, tối đa 5.
 - `recentInvoices` là tối đa 6 hóa đơn gần nhất, gồm các hóa đơn thuộc kỳ hiện tại nếu có, không tính VOID.
+- `paidOn` là ngày thanh toán, null khi hóa đơn chưa thanh toán.
 - Lỗi: 403 RESIDENT\_ACCOUNT\_NOT\_FOUND hoặc RESIDENT\_ACCOUNT\_HAS\_NO\_RESIDENCY; 404 APARTMENT\_NOT\_FOUND.
 
 

@@ -6,6 +6,7 @@ import org.example.emeraldmanagementsystem.common.enums.InvoiceStatus;
 import org.example.emeraldmanagementsystem.common.enums.ResidencyRelation;
 import org.example.emeraldmanagementsystem.dto.request.HouseholdMemberCreateRequest;
 import org.example.emeraldmanagementsystem.entity.Apartment;
+import org.example.emeraldmanagementsystem.entity.BillingPeriod;
 import org.example.emeraldmanagementsystem.entity.Incident;
 import org.example.emeraldmanagementsystem.entity.IncidentEvent;
 import org.example.emeraldmanagementsystem.entity.Invoice;
@@ -119,6 +120,62 @@ class ResidentPortalServiceImplementTest {
             verify(invoiceRepository).findRecentInvoicesByApartmentId(
                 eq("apt-1"), eq(LocalDateTime.of(2026, 1, 10, 0, 0)), pageableCaptor.capture());
             assertEquals(6, pageableCaptor.getValue().getPageSize());
+        }
+    }
+
+    @Test
+    void residentHomeReturnsPaymentDateOfPaidInvoicesOnly() {
+        User user = new User();
+        user.setResidentId("resident-1");
+        when(userRepository.findUserByUsernameAndDeletedFalse("resident-user"))
+                .thenReturn(Optional.of(user));
+
+        Residency residency = new Residency();
+        residency.setApartmentId("apt-1");
+        residency.setStartDate(LocalDate.of(2026, 1, 10));
+        when(residencyRepository.findByResidentIdAndEndDateIsNullAndDeletedFalse("resident-1"))
+                .thenReturn(Optional.of(residency));
+
+        Apartment apartment = new Apartment();
+        apartment.setId("apt-1");
+        apartment.setTowerId("tower-1");
+        when(apartmentRepository.findByIdAndDeletedFalse("apt-1")).thenReturn(Optional.of(apartment));
+        when(towerRepository.findByIdAndDeletedFalse("tower-1")).thenReturn(Optional.empty());
+        when(residentRepository.findByIdAndDeletedFalse("resident-1"))
+                .thenReturn(Optional.of(new Resident()));
+
+        BillingPeriod period = new BillingPeriod();
+        period.setId("period-1");
+        period.setYear(2026);
+        period.setMonth(11);
+        when(billingPeriodRepository.findFirstByDeletedFalseOrderByCreatedAtDesc())
+                .thenReturn(Optional.of(period));
+        when(billingPeriodRepository.findByIdAndDeletedFalse("period-1")).thenReturn(Optional.of(period));
+
+        Invoice paid = new Invoice();
+        paid.setId("inv-paid");
+        paid.setPeriodId("period-1");
+        paid.setStatus(InvoiceStatus.PAID);
+        paid.setPaidOn(LocalDate.of(2026, 11, 26));
+        Invoice pending = new Invoice();
+        pending.setId("inv-pending");
+        pending.setPeriodId("period-1");
+        pending.setStatus(InvoiceStatus.PENDING);
+        when(invoiceRepository.findCurrentApartmentInvoices(
+                eq("apt-1"), org.mockito.ArgumentMatchers.any(), eq("period-1"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(paid));
+        when(invoiceRepository.findRecentInvoicesByApartmentId(
+                eq("apt-1"), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(paid, pending));
+
+        try (MockedStatic<SecurityUtils> securityUtils = mockStatic(SecurityUtils.class)) {
+            securityUtils.when(SecurityUtils::getUsername).thenReturn("resident-user");
+
+            var response = residentPortalService.getHome();
+
+            assertEquals(LocalDate.of(2026, 11, 26), response.currentInvoice().paidOn());
+            assertEquals(LocalDate.of(2026, 11, 26), response.recentInvoices().get(0).paidOn());
+            assertNull(response.recentInvoices().get(1).paidOn());
         }
     }
 

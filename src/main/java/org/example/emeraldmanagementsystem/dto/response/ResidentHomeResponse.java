@@ -20,7 +20,8 @@ public record ResidentHomeResponse(
             Period period,
             Long totalAmount,
             java.time.LocalDate dueDate,
-            String displayStatus
+            String displayStatus,
+            java.time.LocalDate paidOn
     ) {
     }
 

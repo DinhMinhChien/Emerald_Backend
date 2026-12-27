@@ -753,7 +753,8 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
                 new ResidentHomeResponse.Period(period.getYear(), period.getMonth()),
                 invoice.getTotalAmount(),
                 invoice.getDueDate(),
-                displayStatus
+                displayStatus,
+                invoice.getPaidOn()
         );
     }
 }
