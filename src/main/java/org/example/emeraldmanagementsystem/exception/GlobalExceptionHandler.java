@@ -11,6 +11,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.List;
@@ -61,6 +62,12 @@ public class GlobalExceptionHandler {
 
         // 3. Trả về response với status động
         return new ResponseEntity<>(errorResponse, httpStatus);
+    }
+
+    // Spring chặn tệp vượt giới hạn multipart trước khi vào service, nên phải đổi sang mã nghiệp vụ tại đây
+    @ExceptionHandler({MaxUploadSizeExceededException.class})
+    public ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException exception) {
+        return handleBusinessException(new BusinessException(422, "FILE_TOO_LARGE"));
     }
 
     @ExceptionHandler({Exception.class})

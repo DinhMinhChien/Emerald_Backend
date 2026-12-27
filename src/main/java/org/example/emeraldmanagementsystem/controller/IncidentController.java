@@ -41,7 +41,7 @@ public class IncidentController {
     @PostMapping("/{id}/start")
     public ResponseEntity<BaseResponse<IncidentDetailResponse>> startIncident(
             @PathVariable String id,
-            @RequestBody @Valid IncidentStartRequest request
+            @RequestBody(required = false) IncidentStartRequest request
     ) {
         IncidentDetailResponse response = incidentService.startIncident(id, request);
         return ResponseEntity.ok(
